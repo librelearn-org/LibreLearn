@@ -119,7 +119,7 @@ model listItemSaved {
   vraag    String
   antwoord String
 
-  list   list?   @relation(fields: [listId], references: [id])
+  list   list?   @relation(fields: [listId], references: [id], onDelete: Cascade)
   listId String?
 }
 
