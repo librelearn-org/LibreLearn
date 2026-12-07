@@ -120,6 +120,7 @@ export default function view({ params }: Route.ComponentProps) {
         </h5>
         <Space />
         <nav className="scroll">
+          <Button onClick={() => { navigate("/app/learn/new/" + list.data?.id) }}>Learn</Button>
           {(user.id === list.data?.ownerId || user.role === "admin") && (
             <>
               <Button

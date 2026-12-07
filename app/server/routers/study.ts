@@ -53,43 +53,72 @@ export const studyRouting = {
       }),
     )
     .mutation(async ({ input, ctx }) => {
+      const methodId = input.method ?? "simple";
       const queueIndexById = new Map(
         input.snapshot.queue.map((card, idx) => [card.id, idx]),
       );
-      return await ctx.prisma.learnSession.create({
+
+      const savedMetaData =
+        input.isSpaced && input.snapshot.cards.length > 0
+          ? await ctx.prisma.userPermanentCardData.findMany({
+            where: {
+              userId: ctx.user.id,
+              OR: input.snapshot.cards.map((c) => ({
+                question: c.question,
+                answer: c.answer,
+              })),
+            },
+            include: {
+              metaData: { where: { method: methodId } },
+              history: { orderBy: { date: "asc" } },
+            },
+          })
+          : [];
+
+      const savedByPair = new Map(
+        savedMetaData.map((p) => [`${p.question}\0${p.answer}`, p]),
+      );
+
+      const newSession = await ctx.prisma.learnSession.create({
         data: {
           type: input.isSpaced
             ? learnSessionTypes.SPACED
             : learnSessionTypes.SESSION,
           userId: ctx.user.id,
-          methodId: input.method,
+          methodId,
           graderId: input.grader,
           queueUpdaterId: input.queueUpdater,
           config: (input.config ?? {}) as Prisma.InputJsonValue,
           listId: input.listId,
           learnFormat: input.learnFormat,
           cards: {
-            create: input.snapshot.cards.map((card) => ({
-              question: card.question,
-              answer: card.answer,
-              phase: card.phase,
-              queueIndex: queueIndexById.get(card.id) ?? null,
-              lastReviewed: card.lastReviewed ?? null,
-              nextReview: card.nextReview,
-              metaData: card.metadata as Prisma.InputJsonObject,
-              methodId: card.methodId,
-              history:
-                card.history.length > 0
-                  ? {
-                    create: card.history.map((h) => ({
-                      cardId: h.cardId,
-                      date: h.date,
-                      answer: h.answer,
-                      grade: h.grade,
-                    })),
-                  }
-                  : undefined,
-            })),
+            create: input.snapshot.cards.map((card) => {
+              const perm = savedByPair.get(`${card.question}\0${card.answer}`);
+              const linked = perm?.metaData[0];
+              const history = perm?.history.length ? perm.history : card.history;
+
+              return {
+                question: card.question,
+                answer: card.answer,
+                phase: linked?.phase ?? card.phase,
+                queueIndex: queueIndexById.get(card.id) ?? null,
+                lastReviewed: linked?.lastReviewed ?? card.lastReviewed ?? null,
+                nextReview: linked?.nextReview ?? card.nextReview,
+                metaData: (linked?.data ?? card.metadata) as Prisma.InputJsonObject,
+                methodId: card.methodId,
+                history:
+                  history.length > 0
+                    ? {
+                      create: history.map((h) => ({
+                        cardId: h.cardId ?? undefined,
+                        date: h.date,
+                        answer: h.answer,
+                        grade: h.grade,
+                      })),
+                    }
+                    : undefined,
+              };
+            }),
           },
         },
         include: {
@@ -99,6 +128,8 @@ export const studyRouting = {
           },
         },
       });
+
+      return newSession;
     }),
   syncSession: protectedProcedure
     .input(

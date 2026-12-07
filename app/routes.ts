@@ -11,6 +11,11 @@ export default [
       route("edit/:listId", "routes/app/lists/new.tsx"),
       route(":listId", "routes/app/lists/view.tsx"),
     ]),
+
+    ...prefix("learn", [
+      route("new/:listId", "routes/app/learn/newSession.tsx"),
+      route(":sessionId", "routes/app/learn/learn.tsx")
+    ])
   ]),
 
   route("/admin", "routes/admin/layout.tsx", [
