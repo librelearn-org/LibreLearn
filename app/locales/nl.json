@@ -163,6 +163,7 @@
     "startSession": "Start sessie",
     "startSessionToday": "Start sessie ({{count}} vandaag)",
     "startingSession": "Sessie aanmaken...",
+    "nothingDueToday": "Alle woorden voor vandaag zijn al geleerd. Volgende herhaling: {{date}}.",
     "errorPrefix": "Fout:"
   },
   "icons": {

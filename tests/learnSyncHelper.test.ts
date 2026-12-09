@@ -3,6 +3,7 @@ import { Grade, Phase } from "@siemsiem/learnlib";
 import type { inferProcedureOutput } from "@trpc/server";
 import { toLearnLib } from "~/components/learn/learnSyncHelper";
 import type { AppRouter } from "~/server/main";
+import { resolveSpacedQueueIndex } from "~/server/routers/study";
 
 type SessionData = inferProcedureOutput<AppRouter["study"]["getLearnSession"]>;
 
@@ -91,8 +92,12 @@ describe("toLearnLib", () => {
     expect(snap.queueState.isDone).toBe(false);
     expect(snap.queueState.initialCount).toBe(3);
     expect(snap.queueState.progress).toBeCloseTo(1 / 3);
-    expect(snap.cards.find((c) => c.id === "c-done")?.metadata).toEqual({ reps: 2 });
-    expect(snap.cards.find((c) => c.id === "c-done")?.history[0]?.cardId).toBe("c-done");
+    expect(snap.cards.find((c) => c.id === "c-done")?.metadata).toEqual({
+      reps: 2,
+    });
+    expect(snap.cards.find((c) => c.id === "c-done")?.history[0]?.cardId).toBe(
+      "c-done",
+    );
   });
 
   it("handles completed sessions with an empty queue", () => {
@@ -105,5 +110,42 @@ describe("toLearnLib", () => {
     expect(snap.queueState.current).toBeNull();
     expect(snap.queueState.isDone).toBe(true);
     expect(snap.queueState.progress).toBe(1);
+  });
+});
+
+describe("resolveSpacedQueueIndex", () => {
+  it("excludes cards already reviewed today (nextReview after endOfToday) and preserves order for due/new cards", () => {
+    const endOfToday = new Date("2026-12-08T22:59:59.999Z");
+    const tomorrow = new Date("2026-12-09T12:00:00.000Z");
+    const earlierToday = new Date("2026-12-08T10:00:00.000Z");
+
+    const indices = resolveSpacedQueueIndex(
+      [
+        { id: "already-done", hasLinked: true, linkedNextReview: tomorrow },
+        { id: "due-again", hasLinked: true, linkedNextReview: earlierToday },
+        { id: "brand-new", hasLinked: false },
+        { id: "scheduled-later", hasLinked: false },
+      ],
+      ["already-done", "brand-new", "due-again"],
+      endOfToday,
+    );
+
+    expect(indices.get("already-done")).toBeNull();
+    expect(indices.get("brand-new")).toBe(0);
+    expect(indices.get("due-again")).toBe(1);
+    expect(indices.get("scheduled-later")).toBeNull();
+  });
+
+  it("includes linked cards due today even if omitted from client snapshot queue", () => {
+    const endOfToday = new Date("2026-12-08T22:59:59.999Z");
+    const yesterday = new Date("2026-12-07T12:00:00.000Z");
+
+    const indices = resolveSpacedQueueIndex(
+      [{ id: "overdue", hasLinked: true, linkedNextReview: yesterday }],
+      [],
+      endOfToday,
+    );
+
+    expect(indices.get("overdue")).toBe(0);
   });
 });

@@ -44,6 +44,20 @@ function shuffleCards(cards: CardState[]): CardState[] {
 function createLearnlibFromState(
   listItems: Array<{ id: string; vraag: string; antwoord: string }>,
   state: SessionSetupState,
+  savedStates: Array<{
+    question: string;
+    answer: string;
+    phase: number;
+    lastReviewed: Date | null;
+    nextReview: Date;
+    metaData: unknown;
+    history: Array<{
+      cardId: string | null;
+      date: Date;
+      answer: string;
+      grade: number;
+    }>;
+  }> = [],
 ): Learnlib {
   const { methodId, graderId, queueUpdaterId } = state.modules;
   const method = globalModuleTracker.getMethod(methodId);
@@ -70,26 +84,65 @@ function createLearnlibFromState(
   const endOfToday = new Date();
   endOfToday.setHours(23, 59, 59, 999);
 
-  let scheduledCards: CardState[];
-  if (state.planMode === "targetDate") {
-    const cooldown = Math.min(2, Math.floor(state.targetDays / 3));
-    scheduledCards = upgradeTools.scheduleIntroductions(baseCards, {
-      days: state.targetDays,
-      cooldown,
-      startDate: startOfToday,
-    });
-  } else if (state.planMode === "perDay") {
-    scheduledCards = upgradeTools.scheduleIntroductionsSimple(baseCards, {
-      countPerDay: Math.max(1, state.wordsPerDay),
-      startDate: startOfToday,
-    });
-  } else {
-    scheduledCards = baseCards.map((card) => ({
-      ...card,
-      phase: Phase.NotIntroduced,
-      nextReview: startOfToday,
-    }));
+  const savedByPair = new Map(
+    savedStates.map((s) => [`${s.question}\0${s.answer}`, s]),
+  );
+
+  const existingCards: CardState[] = [];
+  const unscheduledBase: CardState[] = [];
+
+  for (const card of baseCards) {
+    const saved = savedByPair.get(`${card.question}\0${card.answer}`);
+    if (saved) {
+      existingCards.push(
+        upgradeTools.upgradeCard({
+          id: card.id,
+          question: card.question,
+          answer: card.answer,
+          methodId,
+          phase: saved.phase,
+          lastReviewed: saved.lastReviewed ?? undefined,
+          nextReview: saved.nextReview,
+          metaData: saved.metaData,
+          history: saved.history,
+        }),
+      );
+    } else {
+      unscheduledBase.push(card);
+    }
   }
+
+  let newlyScheduled: CardState[] = [];
+  if (unscheduledBase.length > 0) {
+    if (state.planMode === "targetDate") {
+      const cooldown = Math.min(2, Math.floor(state.targetDays / 3));
+      newlyScheduled = upgradeTools.scheduleIntroductions(unscheduledBase, {
+        days: state.targetDays,
+        cooldown,
+        startDate: startOfToday,
+      });
+    } else if (state.planMode === "perDay") {
+      newlyScheduled = upgradeTools.scheduleIntroductionsSimple(
+        unscheduledBase,
+        {
+          countPerDay: Math.max(1, state.wordsPerDay),
+          startDate: startOfToday,
+        },
+      );
+    } else {
+      newlyScheduled = unscheduledBase.map((card) => ({
+        ...card,
+        phase: Phase.NotIntroduced,
+        nextReview: startOfToday,
+      }));
+    }
+  }
+
+  const newlyScheduledById = new Map(newlyScheduled.map((c) => [c.id, c]));
+  const existingById = new Map(existingCards.map((c) => [c.id, c]));
+  const scheduledCards = baseCards.map(
+    (c) => existingById.get(c.id) ?? newlyScheduledById.get(c.id) ?? c,
+  );
 
   const todayQueue = shuffleCards(
     scheduledCards.filter(
@@ -170,6 +223,13 @@ export default function NewSessionPage({ params }: Route.ComponentProps) {
 
   const isSpaced = activeMethod?.capabilities?.type === "spaced";
 
+  const spacedState = useQuery(
+    trpc.study.getSpacedListState.queryOptions(
+      { listId, methodId: sessionSetup.modules.methodId },
+      { enabled: Boolean(listId) && isSpaced },
+    ),
+  );
+
   const mkSession = useMutation({
     ...trpc.study.startSession.mutationOptions(),
     onSuccess(data) {
@@ -200,15 +260,43 @@ export default function NewSessionPage({ params }: Route.ComponentProps) {
     }));
   };
 
-  const lib = useMemo(
-    () =>
-      list.data?.listItems?.length
-        ? createLearnlibFromState(list.data.listItems, sessionSetup)
-        : null,
-    [list.data, sessionSetup],
-  );
+  const lib = useMemo(() => {
+    if (!list.data?.listItems?.length) return null;
+    if (isSpaced && spacedState.isPending) return null;
+    return createLearnlibFromState(
+      list.data.listItems,
+      sessionSetup,
+      isSpaced ? (spacedState.data ?? []) : [],
+    );
+  }, [
+    list.data,
+    sessionSetup,
+    isSpaced,
+    spacedState.isPending,
+    spacedState.data,
+  ]);
 
   const todayCount = lib?.queue.length ?? 0;
+  const nextReviewDate = useMemo(() => {
+    if (!lib || todayCount > 0 || lib.cards.length === 0) return null;
+    let earliest: Date | null = null;
+    for (const card of lib.cards) {
+      if (!earliest || card.nextReview.getTime() < earliest.getTime()) {
+        earliest = card.nextReview;
+      }
+    }
+    return earliest;
+  }, [lib, todayCount]);
+
+  const unscheduledCount = useMemo(() => {
+    if (!list.data?.listItems?.length || !isSpaced) return totalWords;
+    const savedSet = new Set(
+      (spacedState.data ?? []).map((s) => `${s.question}\0${s.answer}`),
+    );
+    return list.data.listItems.filter(
+      (i) => !savedSet.has(`${i.vraag}\0${i.antwoord}`),
+    ).length;
+  }, [list.data, isSpaced, spacedState.data, totalWords]);
 
   const dateLocale = i18n.language?.startsWith("nl") ? "nl-NL" : "en-US";
   const formatDateDaysFromNow = (days: number) =>
@@ -220,13 +308,16 @@ export default function NewSessionPage({ params }: Route.ComponentProps) {
 
   const targetCooldown = Math.min(2, Math.floor(sessionSetup.targetDays / 3));
   const targetIntroDays = Math.max(1, sessionSetup.targetDays - targetCooldown);
-  const targetPerDay = Math.max(1, Math.ceil(totalWords / targetIntroDays));
+  const targetPerDay = Math.max(
+    1,
+    Math.ceil(unscheduledCount / targetIntroDays),
+  );
 
   const perDayIntroDays = Math.max(
     1,
-    Math.ceil(totalWords / Math.max(1, sessionSetup.wordsPerDay)),
+    Math.ceil(unscheduledCount / Math.max(1, sessionSetup.wordsPerDay)),
   );
-  const perDayBuffer = totalWords > 0 ? 2 : 0;
+  const perDayBuffer = unscheduledCount > 0 ? 2 : 0;
   const perDayTotalDays = perDayIntroDays + perDayBuffer;
 
   const handleStartSession = () => {
@@ -281,7 +372,7 @@ export default function NewSessionPage({ params }: Route.ComponentProps) {
         ) : (
           <>
             {/* Header Card */}
-            <Card>
+            <Card className="no-elevate">
               <nav className="no-space">
                 {subjectIcon && (
                   <img
@@ -532,7 +623,7 @@ export default function NewSessionPage({ params }: Route.ComponentProps) {
                           style={{ margin: 0 }}
                         >
                           {t("sessionStart:planAllDesc", {
-                            count: totalWords,
+                            count: todayCount,
                           })}
                         </p>
                       )}
@@ -633,19 +724,45 @@ export default function NewSessionPage({ params }: Route.ComponentProps) {
 
                 <Button
                   onClick={handleStartSession}
-                  disabled={mkSession.isPending || !lib || todayCount === 0}
+                  disabled={
+                    mkSession.isPending ||
+                    (isSpaced && spacedState.isPending) ||
+                    !lib ||
+                    todayCount === 0
+                  }
                   icon="play_arrow"
                   size="large"
                   responsive
                 >
                   {mkSession.isPending
                     ? t("sessionStart:startingSession")
-                    : isSpaced && sessionSetup.planMode !== "all"
+                    : isSpaced
                       ? t("sessionStart:startSessionToday", {
                           count: todayCount,
                         })
                       : t("sessionStart:startSession")}
                 </Button>
+
+                {isSpaced &&
+                  !spacedState.isPending &&
+                  todayCount === 0 &&
+                  nextReviewDate && (
+                    <>
+                      <Space size="small-space" />
+                      <p
+                        className="small-text secondary-text center-align"
+                        style={{ margin: 0 }}
+                      >
+                        {t("sessionStart:nothingDueToday", {
+                          date: nextReviewDate.toLocaleDateString(dateLocale, {
+                            weekday: "short",
+                            day: "numeric",
+                            month: "short",
+                          }),
+                        })}
+                      </p>
+                    </>
+                  )}
 
                 {mkSession.isPending && (
                   <>

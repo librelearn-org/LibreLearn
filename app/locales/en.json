@@ -120,6 +120,7 @@
     "startSession": "Start session",
     "startSessionToday": "Start session ({{count}} today)",
     "startingSession": "Creating session...",
+    "nothingDueToday": "All words for today are already done. Next review: {{date}}.",
     "errorPrefix": "Error:"
   },
   "icons": {

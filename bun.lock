@@ -13,7 +13,7 @@
         "@react-router/fs-routes": "7.15.1",
         "@react-router/node": "7.15.1",
         "@react-router/serve": "7.15.1",
-        "@siemsiem/beerreact": "^3.0.0",
+        "@siemsiem/beerreact": "^3.0.2",
         "@siemsiem/learnlib": "5.0.0",
         "@tanstack/react-query": "5.90.19",
         "@trpc/client": "11.8.1",
@@ -376,7 +376,7 @@
 
     "@rollup/rollup-win32-x64-msvc": ["@rollup/rollup-win32-x64-msvc@4.63.1", "", { "os": "win32", "cpu": "x64" }, "sha512-at8QVep6S3h5Y6gSbdGU06bRY5WJkf6WUduM9YtvYMbYhB1MOFfUgc6kehitQXzOtMSaT70q7f9ydPhpqu821w=="],
 
-    "@siemsiem/beerreact": ["@siemsiem/beerreact@3.0.0", "", { "dependencies": { "beercss": "^4.0.22", "chromatic": "^17.8.0", "material-dynamic-colors": "^1.1.4" }, "peerDependencies": { "react": "^18.0.0 || ^19.0.0", "react-dom": "^18.0.0 || ^19.0.0" } }, "sha512-IrqangYGs2e+KAccmi+sYQbx/XYm7HsGujyckhVyGKQelyiu8lbXlvVFgIFz10i224Y83CTksuFzz8XCLg8B8Q=="],
+    "@siemsiem/beerreact": ["@siemsiem/beerreact@3.0.2", "", { "dependencies": { "beercss": "^5.0.3", "chromatic": "^17.8.0", "material-dynamic-colors": "^1.1.4" }, "peerDependencies": { "react": "^18.0.0 || ^19.0.0", "react-dom": "^18.0.0 || ^19.0.0" } }, "sha512-AXr/bvp9YdAfC7967ntW8y0CdfELVTlvb6G2ZnsxVfxD5Mcc6XUDb3qBtEI1V/JoYTaLuH/R85TH5SKJn9OCVg=="],
 
     "@siemsiem/learnlib": ["@siemsiem/learnlib@5.0.0", "", {}, "sha512-HhXlJDHRaqplWPYze5jFx3qSpSKhmqrx/6ITKxRB5mstMOWx94icpOEYJ+4RWXjmHOxoHWuyo4fhs8E7Kou0Yw=="],
 
@@ -1203,6 +1203,8 @@
     "@react-router/dev/isbot": ["isbot@5.2.2", "", {}, "sha512-iQcBXcd+Rv/pkubRyGh2utW2j1oPG5hZY6TUhVPpqK4G+o3IbxpJNx04hgksjc/N7GK5pEorUxDeg31cFgEk/w=="],
 
     "@reduxjs/toolkit/reselect": ["reselect@5.3.0", "", {}, "sha512-XGoLeRAVzUTcJ1qkxPQhDJyIZ5d6zzZD9nT7AEZOaaU9UbWclhycElmhO+VD5bFeLuzhPBaOV2oXC8uG35ZSpg=="],
+
+    "@siemsiem/beerreact/beercss": ["beercss@5.0.3", "", { "dependencies": { "material-dynamic-colors": "^1.1.4" } }, "sha512-d451Q/em0v+QJdymVPs9RP7tKwJbZiyv8TfvSeNT4ikbz65DJZu/rCwQllA5BHdQyn3g0yMW+QPQSQa2JYAz2A=="],
 
     "@types/pg/@types/node": ["@types/node@26.4.1", "", { "dependencies": { "undici-types": "~8.3.0" } }, "sha512-k97ENvZWtvA6yqz5/FS6a7duDgOPEeOQOc2iKS/nY6mX6qJUKtLnWzQS+Xj6tXweyj6ZcTAK2Qecetnvi9nCLA=="],
 
