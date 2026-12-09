@@ -100,11 +100,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
             __html: `window.ENV = window.ENV || ${JSON.stringify(envData)};`,
           }}
         />
-        <script
-          data-goatcounter="https://librelearn.goatcounter.com/count"
-          async
-          src="//gc.zgo.at/count.js"
-        ></script>
+        <script defer src="https://stats.siemvk.nl/script.js" data-website-id="9ea5e646-dd1a-4a6b-a207-36a1293e3bca"></script>
         <Meta />
         <Links />
       </head>
