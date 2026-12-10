@@ -8,8 +8,9 @@ import { useNavigate } from "react-router";
 import { toLearnLib } from "~/components/learn/learnSyncHelper";
 import { useTRPC } from "~/utils/trpc/react";
 import type { Route } from "./+types/learn";
+import { learnFormat } from "../../../../generated/prisma/enums";
 
-export type flowStatus = "DONE" | "USER-INPUTING" | "WRONG" | "GRADE-ASK" | "INTRODUCING";
+export type flowStatus = "DONE" | "USER-INPUTING" | "WRONG" | "GRADE-ASK" | "INTRODUCING" | "REVEALING";
 
 export default function LearnLibLoader({ params }: Route.ComponentProps) {
   const trpc = useTRPC();
@@ -35,6 +36,7 @@ export default function LearnLibLoader({ params }: Route.ComponentProps) {
           lib={lib}
           sessionId={sessionId}
           listId={unmappedSessionData.data?.listId ?? undefined}
+          format={unmappedSessionData.data?.learnFormat}
         />
       )}
     </div>
@@ -45,10 +47,12 @@ function LearnSessionView({
   lib,
   sessionId,
   listId,
+  format
 }: {
   lib: Learnlib;
   sessionId: string;
   listId?: string;
+  format?: learnFormat;
 }) {
   const trpc = useTRPC();
   const navigate = useNavigate();
@@ -57,6 +61,7 @@ function LearnSessionView({
   const [flowState, setFlowState] = useState<flowStatus>(() =>
     lib.getSnapshot().queueState.isDone ? "DONE" : "USER-INPUTING",
   );
+
   const [answer, setAnswer] = useState("");
   const [submittedAnswer, setSubmittedAnswer] = useState("");
 
@@ -85,6 +90,16 @@ function LearnSessionView({
     syncProgress();
   };
 
+  const gedachtenSubmit = (grade: Grade) => {
+    if (lib.grader.id === "noGradeMaker") {
+      setSubmittedAnswer(answer);
+      setFlowState("GRADE-ASK");
+      return;
+    }
+
+    submitAnswer("n/a", grade);
+  }
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!current || flowState !== "USER-INPUTING") return;
@@ -93,6 +108,11 @@ function LearnSessionView({
       lib.markIntroduced();
       setAnswer("");
       syncProgress();
+      return;
+    }
+
+    if (format == "gedachten") {
+      setFlowState("REVEALING");
       return;
     }
 
@@ -115,16 +135,28 @@ function LearnSessionView({
   if (isDone) {
     return (
       <Card className="center-align">
-        <h3>{t("learn:congratsTitle")}</h3>
-        <p>{t("learn:congratsDescription")}</p>
+        {lib.method.capabilities.type == "session" ? <>
+          <h3>{t("learn:congratsTitle")}</h3>
+          <p>{t("learn:congratsDescription")}</p>
+        </> : <>
+          <h3>{t("learn:congratsTitleFSRS")}</h3>
+          <p>{t("learn:congratsDescriptionFSRS")}</p>
+        </>}
         <Space size="small-space" />
-        <Button
-          onClick={() =>
-            navigate(listId ? `/app/lists/${listId}` : "/app/home")
-          }
-        >
-          {t("learn:backToList")}
-        </Button>
+        <nav className="center-align">
+          <Button
+            onClick={() =>
+              navigate(listId ? `/app/lists/${listId}` : "/app/home")
+            }
+          >
+            {t("learn:backToList")}
+          </Button>
+          {lib.method.capabilities.type == "session" ? <>
+            <Button onClick={() => { lib.reset() }}>{t("learn:learnAgain")}</Button>
+          </> : <>
+            <Button onClick={() => { alert("TODO: make this work") }}>{t("learn:learnAgainFSRS")}</Button>
+          </>}
+        </nav>
       </Card>
     );
   }
@@ -134,7 +166,10 @@ function LearnSessionView({
       <progress value={state.queueState.progress * 100} max={100} />
       <Space size="small-space" />
       <Card className="center-align">
-        <h3>{current.question}</h3>
+        <nav className="center-align">
+          <h3>{current.question}</h3>
+          {(format == "gedachten" && flowState == "REVEALING") && <><h3>{current.answer}</h3></>}
+        </nav>
 
         {current.phase === Phase.NotIntroduced ? (
           <div>
@@ -151,19 +186,20 @@ function LearnSessionView({
           </div>
         ) : flowState === "USER-INPUTING" ? (
           <form onSubmit={handleSubmit}>
-            <nav className="flex no-space center-align">
-              <Input
-                key={current.id}
-                value={answer}
-                onChange={(e) => setAnswer(e.currentTarget.value)}
-                placeholder={t("learn:placeholder")}
-                autoFocus
-              />
+            <nav className="flex small-space center-align">
+              {format !== "gedachten" &&
+                <Input
+                  key={current.id}
+                  value={answer}
+                  onChange={(e) => setAnswer(e.currentTarget.value)}
+                  placeholder={t("learn:placeholder")}
+                  autoFocus
+                />
+              }
               <Button
                 type="submit"
                 icon="arrow_right_alt"
-                shape="square"
-                rounding="right-round"
+                shape="circle"
                 size="large"
               />
             </nav>
@@ -197,6 +233,19 @@ function LearnSessionView({
               >
                 {t("learn:overrideCorrect")}
               </Button>
+            </nav>
+          </div>
+        ) : flowState === "REVEALING" ? (
+          <div>
+            <p>{t("learn:howWellDidYouKnow")}</p>
+            <nav className="center-align">
+              <Button
+                variant="transparent"
+                onClick={() => gedachtenSubmit(Grade.Incorrect)}
+              >{t("learn:dontKnow")}</Button>
+              <Button
+                onClick={() => gedachtenSubmit(Grade.Good)}
+              >{t("learn:know")}</Button>
             </nav>
           </div>
         ) : (
