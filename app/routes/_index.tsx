@@ -47,7 +47,6 @@ export default function Home() {
           </Button>
         </div>
       </nav>
-
       <header className="home-hero">
         <Logo className="home-hero-logo" />
         <div className="home-hero-copy">
