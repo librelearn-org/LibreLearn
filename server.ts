@@ -2,8 +2,16 @@ import { Hono } from "hono";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { serve } from "@hono/node-server";
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
+import {
+  oauthProviderAuthServerMetadata,
+  oauthProviderOpenIdConfigMetadata,
+} from "@better-auth/oauth-provider";
 import { appRouter } from "~/server/main";
 import { createTRPCContext } from "~/server/trpc";
+import {
+  handleMcpRequest,
+  handleProtectedResourceMetadata,
+} from "~/server/mcp";
 import { auth } from "~/utils/auth/server.server";
 import path from "node:path";
 import fs from "node:fs";
@@ -16,6 +24,46 @@ const PORT = Number(process.env.PORT || process.env.API_PORT || 5173);
 app.all("/api/auth/*", (c) => {
   return auth.handler(c.req.raw);
 });
+
+// 1b. OAuth 2.1 / OIDC discovery + MCP resource metadata & endpoint
+const withCors = (res: Response) => {
+  const headers = new Headers(res.headers);
+  headers.set("Access-Control-Allow-Origin", "*");
+  headers.set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
+  headers.set(
+    "Access-Control-Allow-Headers",
+    "Authorization, Content-Type, Accept, Mcp-Session-Id, Last-Event-ID",
+  );
+  headers.set("Access-Control-Expose-Headers", "WWW-Authenticate, Mcp-Session-Id");
+  return new Response(res.body, {
+    status: res.status,
+    statusText: res.statusText,
+    headers,
+  });
+};
+
+const authServerMeta = oauthProviderAuthServerMetadata(auth);
+const openIdMeta = oauthProviderOpenIdConfigMetadata(auth);
+
+app.get("/.well-known/oauth-authorization-server", async (c) =>
+  withCors(await authServerMeta(c.req.raw)),
+);
+app.get("/.well-known/oauth-authorization-server/api/auth", async (c) =>
+  withCors(await authServerMeta(c.req.raw)),
+);
+app.get("/.well-known/openid-configuration", async (c) =>
+  withCors(await openIdMeta(c.req.raw)),
+);
+app.get("/api/auth/.well-known/openid-configuration", async (c) =>
+  withCors(await openIdMeta(c.req.raw)),
+);
+app.get("/.well-known/oauth-protected-resource", async () =>
+  withCors(await handleProtectedResourceMetadata()),
+);
+app.get("/.well-known/oauth-protected-resource/mcp", async () =>
+  withCors(await handleProtectedResourceMetadata()),
+);
+app.all("/mcp", async (c) => withCors(await handleMcpRequest(c.req.raw)));
 
 // 2. tRPC endpoint handler
 app.all("/api/trpc/*", (c) => {

@@ -38,7 +38,11 @@ function socialSignIn(provider: string) {
     });
 }
 
-export async function clientLoader() {
+export async function clientLoader({ request }: { request: Request }) {
+  const params = new URL(request.url).searchParams;
+  if (params.has("sig") || params.has("client_id")) {
+    return;
+  }
   const { data } = await authClient.getSession();
   if (data?.user) {
     return redirect("/app");

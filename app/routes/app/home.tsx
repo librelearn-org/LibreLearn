@@ -15,6 +15,7 @@ export default function Home() {
       : t("startPage:greetingEvening", { name: firstName });
 
   const testHoi = useFlag(FLAGS.HOI, false)
+  const showMcp = useFlag(FLAGS.MCP);
 
   return (
     <div>
@@ -35,6 +36,12 @@ export default function Home() {
           {testHoi &&
             <Text as="h2">Hoi</Text>
           }
+
+          {showMcp && (
+            <>
+              <Text as="h3">Nieuw: MCP</Text>
+              <Text>Jij zit in de MCP testgroep! probeer het nu door https://Librelearn.nl/mcp toe te voegen aan je clanker</Text>
+            </>)}
         </div>
       </div>
     </div>

@@ -17,9 +17,13 @@ function devApiPlugin(): Plugin {
           return;
         }
 
+        const pathname = req.url.split("?")[0];
         if (
           req.url.startsWith("/api/auth") ||
-          req.url.startsWith("/api/trpc")
+          req.url.startsWith("/api/trpc") ||
+          pathname === "/mcp" ||
+          pathname.startsWith("/.well-known/oauth-") ||
+          pathname === "/.well-known/openid-configuration"
         ) {
           try {
             const { auth } = await server.ssrLoadModule(
@@ -31,6 +35,12 @@ function devApiPlugin(): Plugin {
             const { createTRPCContext } = await server.ssrLoadModule(
               "./app/server/trpc.ts",
             );
+            const { handleMcpRequest, handleProtectedResourceMetadata } =
+              await server.ssrLoadModule("./app/server/mcp.ts");
+            const {
+              oauthProviderAuthServerMetadata,
+              oauthProviderOpenIdConfigMetadata,
+            } = await import("@better-auth/oauth-provider");
             const { fetchRequestHandler } = await import(
               "@trpc/server/adapters/fetch"
             );
@@ -64,7 +74,19 @@ function devApiPlugin(): Plugin {
             });
 
             let webRes: Response;
-            if (req.url.startsWith("/api/auth")) {
+            if (pathname === "/mcp") {
+              webRes = await handleMcpRequest(webReq);
+            } else if (
+              pathname.startsWith("/.well-known/oauth-protected-resource")
+            ) {
+              webRes = await handleProtectedResourceMetadata();
+            } else if (
+              pathname.startsWith("/.well-known/oauth-authorization-server")
+            ) {
+              webRes = await oauthProviderAuthServerMetadata(auth)(webReq);
+            } else if (pathname === "/.well-known/openid-configuration") {
+              webRes = await oauthProviderOpenIdConfigMetadata(auth)(webReq);
+            } else if (req.url.startsWith("/api/auth")) {
               webRes = await auth.handler(webReq);
             } else {
               webRes = await fetchRequestHandler({
@@ -74,6 +96,22 @@ function devApiPlugin(): Plugin {
                 createContext: () =>
                   createTRPCContext({ headers: webReq.headers }),
               });
+            }
+
+            if (pathname === "/mcp" || pathname.startsWith("/.well-known/")) {
+              res.setHeader("Access-Control-Allow-Origin", "*");
+              res.setHeader(
+                "Access-Control-Allow-Methods",
+                "GET, POST, DELETE, OPTIONS",
+              );
+              res.setHeader(
+                "Access-Control-Allow-Headers",
+                "Authorization, Content-Type, Accept, Mcp-Session-Id, Last-Event-ID",
+              );
+              res.setHeader(
+                "Access-Control-Expose-Headers",
+                "WWW-Authenticate, Mcp-Session-Id",
+              );
             }
 
             res.statusCode = webRes.status;

@@ -1,7 +1,14 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { prisma } from "~/utils/prisma";
-import { admin, genericOAuth, organization } from "better-auth/plugins";
+import { admin, genericOAuth, jwt } from "better-auth/plugins";
+import { oauthProvider } from "@better-auth/oauth-provider";
+
+export const APP_BASE = (
+  process.env.APP_BASE || "http://localhost:5173"
+).replace(/\/$/, "");
+export const MCP_RESOURCE_URL = `${APP_BASE}/mcp`;
+export const OAUTH_ISSUER_URL = `${APP_BASE}/api/auth`;
 
 const getFirstName = (name?: string | null) => {
   const firstName = name?.trim().split(/\s+/)[0];
@@ -78,8 +85,21 @@ export const auth = betterAuth({
       ],
     }),
     admin(),
+    jwt(),
+    oauthProvider({
+      loginPage: "/auth/login",
+      consentPage: "/auth/consent",
+      scopes: ["openid", "profile", "email", "offline_access"],
+      validAudiences: [APP_BASE, MCP_RESOURCE_URL],
+      allowDynamicClientRegistration: true,
+      allowUnauthenticatedClientRegistration: true,
+      silenceWarnings: {
+        oauthAuthServerConfig: true,
+        openidConfig: true,
+      },
+    }),
   ],
-  baseURL: process.env.APP_BASE || "http://localhost:5173",
+  baseURL: APP_BASE,
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),

@@ -2,7 +2,7 @@ import type { PrismaClient } from "../../generated/prisma/client";
 import { FLAG_DEFAULTS, type FlagId } from "~/utils/flags";
 
 export const FLAG_ID_REGEX =
-  /^\d{2}\.\d{2}\.\d{2}\.(feat|fix|AB|event)\.[a-z0-9-]+$/;
+  /^\d{2}\.\d{2}\.\d{2}\.(feat|fix|AB|event)\.[a-zA-Z0-9-]+$/;
 
 type FlagRecord = {
   id: string;

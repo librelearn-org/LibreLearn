@@ -26,5 +26,8 @@ export default [
     route("flags/:flagId", "routes/admin/flagDetail.tsx"),
   ]),
 
-  ...prefix("auth", [route("login", "routes/auth/login.tsx")]),
+  ...prefix("auth", [
+    route("login", "routes/auth/login.tsx"),
+    route("consent", "routes/auth/consent.tsx"),
+  ]),
 ] satisfies RouteConfig;
