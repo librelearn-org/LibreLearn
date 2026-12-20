@@ -22,6 +22,8 @@ export default [
     route("", "routes/admin/home.tsx"),
     route("ulist", "routes/admin/gebruikerslijst.tsx"),
     route("stats", "routes/admin/stats.tsx"),
+    route("flags", "routes/admin/flags.tsx"),
+    route("flags/:flagId", "routes/admin/flagDetail.tsx"),
   ]),
 
   ...prefix("auth", [route("login", "routes/auth/login.tsx")]),

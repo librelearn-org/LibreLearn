@@ -56,6 +56,12 @@ export default function AdminLayout() {
         text: "Statistieken",
         onClick: helper,
       },
+      {
+        id: "flags",
+        icon: "flag",
+        text: "Flags",
+        onClick: helper,
+      },
     ],
     [helper],
   );

@@ -1,6 +1,9 @@
 import { useOutletContext } from "react-router";
 import { useTranslation } from "react-i18next";
 import { Logo } from "~/components/Logo";
+import { useFlag } from "~/utils/useFlag";
+import { FLAGS } from "~/utils/flags";
+import { Text } from "@siemsiem/beerreact"
 
 export default function Home() {
   const user = useOutletContext<any>();
@@ -10,6 +13,8 @@ export default function Home() {
     new Date().getHours() < 18
       ? t("startPage:greetingMorning", { name: firstName })
       : t("startPage:greetingEvening", { name: firstName });
+
+  const testHoi = useFlag(FLAGS.HOI, false)
 
   return (
     <div>
@@ -26,6 +31,10 @@ export default function Home() {
             <summary>Meer info</summary>
             <p>{JSON.stringify(user)}</p>
           </details>
+
+          {testHoi &&
+            <Text as="h2">Hoi</Text>
+          }
         </div>
       </div>
     </div>

@@ -5,6 +5,8 @@ import { initTRPC, TRPCError } from "@trpc/server";
 
 import { prisma } from "~/utils/prisma";
 import { auth } from "~/utils/auth/server.server";
+import { isFlagEnabled } from "~/utils/flags.server";
+import type { FlagId } from "~/utils/flags";
 
 // Create the tRPC context, which includes the database client and the potentially authenticated user. This will provide convenient access to both within our tRPC procedures.
 export const createTRPCContext = async (opts: { headers: Headers }) => {
@@ -90,7 +92,7 @@ export const setArtificialEndpointLag = (enabled: boolean) => {
   ARTIFICIAL_ENDPOINT_LAG = enabled;
 };
 
-const withArtificialLag = t.middleware(async ({ next }) => {
+const withArtificialLag = t.middleware(async ({ ctx, next }) => {
   if (
     ARTIFICIAL_ENDPOINT_LAG ||
     process.env.ARTIFICIAL_ENDPOINT_LAG === "true" ||
@@ -98,8 +100,24 @@ const withArtificialLag = t.middleware(async ({ next }) => {
   ) {
     await new Promise((resolve) => setTimeout(resolve, 10000));
   }
-  return next();
+  return next({
+    ctx: {
+      isFlagEnabled: (flagId: FlagId) =>
+        isFlagEnabled(ctx.prisma, flagId, ctx.user?.id),
+    },
+  });
 });
+
+export const requireFlag = (flagId: FlagId) =>
+  t.middleware(async ({ ctx, next }) => {
+    if (!(await isFlagEnabled(ctx.prisma, flagId, ctx.user?.id))) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Feature niet actief",
+      });
+    }
+    return next();
+  });
 
 export const baseProcedure = t.procedure.use(withArtificialLag);
 

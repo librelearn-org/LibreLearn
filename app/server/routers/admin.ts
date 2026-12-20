@@ -39,16 +39,29 @@ export const adminRouter = {
         .object({
           limit: z.number().min(1).max(100).optional(),
           cursor: z.string().nullable().optional(),
+          search: z.string().trim().min(1).optional(),
         })
         .optional(),
     )
     .query(async ({ ctx, input }) => {
       const limit = input?.limit ?? 50;
       const cursor = input?.cursor ?? undefined;
+      const search = input?.search;
 
       const users = await ctx.prisma.user.findMany({
         take: limit + 1,
         ...(cursor ? { cursor: { id: cursor } } : {}),
+        ...(search
+          ? {
+              where: {
+                OR: [
+                  { name: { contains: search, mode: "insensitive" } },
+                  { email: { contains: search, mode: "insensitive" } },
+                  { id: { contains: search } },
+                ],
+              },
+            }
+          : {}),
         orderBy: { id: "asc" },
       });
 

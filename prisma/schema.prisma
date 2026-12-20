@@ -25,8 +25,7 @@ model User {
   sessions               Session[]
   accounts               Account[]
   lists                  list[]
-  trueFlags              flag[]                  @relation("trueUser")
-  falseFlags             flag[]                  @relation("falseUser")
+  flags                  flagAssignment[]
   learnSessions          learnSession[]
   userPermanentCardDatas userPermanentCardData[]
   listSettings           userListSettings[]
@@ -225,18 +224,31 @@ model cardHistory {
 }
 
 model flag {
-  // de id is een door mens leesbare id bijv 26.08.02.AB.klas-or-group of 26.09.05.feat.dc-integration het vormaat is YY.MM.DD.feat/fix/AB.naam-van-flag
+  // de id is een door mens leesbare id bijv 26.08.02.AB.klas-or-group of 26.09.05.feat.dc-integration het vormaat is YY.MM.DD.feat/fix/AB/event.naam-van-flag
   id        String    @id @unique
   startDate DateTime  @default(now())
   endDate   DateTime?
-  closed    Boolean   @default(false)
-  closedTo  Boolean?
+  closed                Boolean   @default(false)
+  closedTo              Boolean?
+  sluitNaarWaneerKlaar  Boolean?
 
   // voor nieuwe gebruikers en de initele toepassing van de flag
   defaultValue Boolean @default(false)
-  trueChance   Int     @default(0)
+  flipChance   Int     @default(0)
 
   // de gebruiker hun relatie met de flag
-  trueUser  User[] @relation("trueUser")
-  falseUser User[] @relation("falseUser")
+  assignments flagAssignment[]
+}
+
+model flagAssignment {
+  userId    String
+  flagId    String
+  value     Boolean
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  flag flag @relation(fields: [flagId], references: [id], onDelete: Cascade)
+
+  @@id([userId, flagId])
+  @@index([flagId, value])
 }
