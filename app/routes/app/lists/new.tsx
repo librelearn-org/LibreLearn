@@ -591,7 +591,7 @@ export default function newList({ loaderData }: Route.ComponentProps) {
         </div>
       </Card>
       <div className="fixed right bottom padding m l">
-        <Button onClick={handleSave} icon="save" FAB shape="square" extendedFAB>
+        <Button onClick={handleSave} icon="save" fab shape="square" extendedFab>
           {" "}
           {t("lists:edit:save")}
         </Button>

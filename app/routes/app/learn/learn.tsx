@@ -142,7 +142,7 @@ function LearnSessionView({
           <h3>{t("learn:congratsTitleFSRS")}</h3>
           <p>{t("learn:congratsDescriptionFSRS")}</p>
         </>}
-        <Space size="small-space" />
+        <Space size="small" />
         <nav className="center-align">
           <Button
             onClick={() =>
@@ -164,7 +164,7 @@ function LearnSessionView({
   return (
     <div>
       <progress value={state.queueState.progress * 100} max={100} />
-      <Space size="small-space" />
+      <Space size="small" />
       <Card className="center-align">
         <nav className="center-align">
           <h3>{current.question}</h3>
@@ -174,7 +174,7 @@ function LearnSessionView({
         {current.phase === Phase.NotIntroduced ? (
           <div>
             <p className="secondary-text">{current.answer}</p>
-            <Space size="small-space" />
+            <Space size="small" />
             <Button
               onClick={() => {
                 lib.markIntroduced();
@@ -214,7 +214,7 @@ function LearnSessionView({
             <p>
               <strong>{t("learn:correctAnswer")}:</strong> {current.answer}
             </p>
-            <Space size="small-space" />
+            <Space size="small" />
             <nav className="center-align">
               <Button
                 onClick={() => submitAnswer(submittedAnswer, Grade.Incorrect)}
@@ -251,7 +251,7 @@ function LearnSessionView({
         ) : (
           <div>
             <p>{t("learn:howWellDidYouKnow")}</p>
-            <Space size="small-space" />
+            <Space size="small" />
             <nav className="center-align">
               <Button
                 variant="transparent"

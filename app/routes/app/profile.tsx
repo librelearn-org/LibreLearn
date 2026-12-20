@@ -186,7 +186,7 @@ export default function Profile() {
             </div>
             <a
               className={
-                "secondary-text underline" + classNames.text.size.small
+                "secondary-text underline " + classNames.text.inlineSize.small
               }
               onClick={handleThemeLearnMore}
             >
@@ -200,7 +200,7 @@ export default function Profile() {
         <Button
           icon="save"
           size="large"
-          rounding="round"
+          round
           responsive={true}
           onClick={(e) => handleSaveProfile(e.currentTarget)}
         >
@@ -211,9 +211,9 @@ export default function Profile() {
           variant="transparent"
           size="large"
           icon="logout"
-          rounding="round"
+          round
           responsive={true}
-          FAB={false}
+          fab={false}
           onClick={async () => {
             await authClient.signOut();
             navigate("/");

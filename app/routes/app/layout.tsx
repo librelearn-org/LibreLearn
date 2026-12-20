@@ -61,9 +61,9 @@ export default function MyAppLayout() {
                 variant="transparent"
                 size="extra"
                 icon="list"
-                rounding="round"
+                round
                 responsive={true}
-                FAB={false}
+                fab={false}
                 onClick={() => {
                   navigate("/app/lists/edit/new");
                   closeDialog();
@@ -75,9 +75,9 @@ export default function MyAppLayout() {
                 variant="transparent"
                 size="extra"
                 icon="book"
-                rounding="round"
+                round
                 responsive={true}
-                FAB={false}
+                fab={false}
                 onClick={closeDialog}
               >
                 {t("homepage:newBtn.dialog.book")}
@@ -86,9 +86,9 @@ export default function MyAppLayout() {
                 variant="transparent"
                 size="extra"
                 icon="group"
-                rounding="round"
+                round
                 responsive={true}
-                FAB={false}
+                fab={false}
                 onClick={closeDialog}
               >
                 {t("homepage:newBtn.dialog.class")}

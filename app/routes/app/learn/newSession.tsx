@@ -345,7 +345,7 @@ export default function NewSessionPage({ params }: Route.ComponentProps) {
           </Button>
         </nav>
 
-        <Space size="small-space" />
+        <Space size="small" />
 
         {!listId ? (
           <Card>
@@ -358,7 +358,7 @@ export default function NewSessionPage({ params }: Route.ComponentProps) {
           <Card>
             <div className="center-align padding">
               <Progress />
-              <Space size="small-space" />
+              <Space size="small" />
               <p className="secondary-text">{t("sessionStart:loadingList")}</p>
             </div>
           </Card>
@@ -404,7 +404,7 @@ export default function NewSessionPage({ params }: Route.ComponentProps) {
                     <p className="secondary-text">
                       {t("sessionStart:emptyList")}
                     </p>
-                    <Space size="small-space" />
+                    <Space size="small" />
                     <Button
                       icon="edit"
                       onClick={() =>
@@ -510,7 +510,7 @@ export default function NewSessionPage({ params }: Route.ComponentProps) {
                             {t("sessionStart:strategySpaced")}
                           </h6>
                         </nav>
-                        <Space size="small-space" />
+                        <Space size="small" />
                         <p
                           className="small-text secondary-text"
                           style={{ margin: 0 }}
@@ -545,7 +545,7 @@ export default function NewSessionPage({ params }: Route.ComponentProps) {
                             {t("sessionStart:strategySession")}
                           </h6>
                         </nav>
-                        <Space size="small-space" />
+                        <Space size="small" />
                         <p
                           className="small-text secondary-text"
                           style={{ margin: 0 }}
@@ -569,7 +569,7 @@ export default function NewSessionPage({ params }: Route.ComponentProps) {
                         </strong>
                       </nav>
 
-                      <Space size="small-space" />
+                      <Space size="small" />
 
                       <nav
                         className="scroll no-space"
@@ -615,7 +615,7 @@ export default function NewSessionPage({ params }: Route.ComponentProps) {
                         ))}
                       </nav>
 
-                      <Space size="small-space" />
+                      <Space size="small" />
 
                       {sessionSetup.planMode === "all" && (
                         <p
@@ -645,8 +645,7 @@ export default function NewSessionPage({ params }: Route.ComponentProps) {
                             max={30}
                             step={1}
                             value={sessionSetup.targetDays}
-                            onChange={(e) => {
-                              const next = Number(e.currentTarget.value);
+                            onChange={(next) => {
                               setSessionSetup((prev) => ({
                                 ...prev,
                                 targetDays: next,
@@ -677,8 +676,7 @@ export default function NewSessionPage({ params }: Route.ComponentProps) {
                             max={Math.max(25, Math.min(50, totalWords))}
                             step={1}
                             value={sessionSetup.wordsPerDay}
-                            onChange={(e) => {
-                              const next = Number(e.currentTarget.value);
+                            onChange={(next) => {
                               setSessionSetup((prev) => ({
                                 ...prev,
                                 wordsPerDay: next,
@@ -708,7 +706,7 @@ export default function NewSessionPage({ params }: Route.ComponentProps) {
                   >
                     {t("sessionStart:advancedTitle")}
                   </summary>
-                  <Space size="small-space" />
+                  <Space size="small" />
                   <Card style={{ margin: 0 }}>
                     <LearnSettings
                       lib={lib}
@@ -748,7 +746,7 @@ export default function NewSessionPage({ params }: Route.ComponentProps) {
                   todayCount === 0 &&
                   nextReviewDate && (
                     <>
-                      <Space size="small-space" />
+                      <Space size="small" />
                       <p
                         className="small-text secondary-text center-align"
                         style={{ margin: 0 }}
@@ -766,14 +764,14 @@ export default function NewSessionPage({ params }: Route.ComponentProps) {
 
                 {mkSession.isPending && (
                   <>
-                    <Space size="small-space" />
+                    <Space size="small" />
                     <Progress />
                   </>
                 )}
 
                 {error && (
                   <>
-                    <Space size="small-space" />
+                    <Space size="small" />
                     <p className="error-text" style={{ margin: 0 }}>
                       <strong>{t("sessionStart:errorPrefix")}</strong> {error}
                     </p>

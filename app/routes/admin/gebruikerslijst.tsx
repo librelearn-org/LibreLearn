@@ -181,7 +181,7 @@ export default function AdminHome() {
             </Button>
           )}
           {!hasNextPage && !isLoading && allUsers.length > 0 && (
-            <p className={classNames.text.size.small}>
+            <p className={classNames.text.inlineSize.small}>
               Alle gebruikers zijn geladen.
             </p>
           )}

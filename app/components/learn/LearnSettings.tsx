@@ -170,7 +170,7 @@ export function LearnSettings({
               </option>
             ))}
           </Select>
-          <Space size="small-space" />
+          <Space size="small" />
           <Select
             label={lang.startsWith("nl") ? "Beoordelaar (Grader)" : "Grader"}
             value={currentModules.graderId}
@@ -184,7 +184,7 @@ export function LearnSettings({
               </option>
             ))}
           </Select>
-          <Space size="small-space" />
+          <Space size="small" />
           <Select
             label={lang.startsWith("nl") ? "Wachtrij-updater" : "Queue Updater"}
             value={currentModules.queueUpdaterId}
@@ -202,7 +202,7 @@ export function LearnSettings({
         {configurable.map((sec) => (
           <>
             <hr />
-            <Space size="small-space" />
+            <Space size="small" />
             {Object.entries(sec.schema).map(([key, rawField]) => {
               const field = rawField as SchemaField;
               const val = sec.config[key] ?? field.default;
