@@ -445,7 +445,7 @@ export default function NewSessionPage({ params }: Route.ComponentProps) {
                     return (
                       <div key={opt.value} className="s12 m6">
                         <Card
-                          color={active ? "primary-container" : "default"}
+                          background={active ? "primary-container" : undefined}
                           onClick={() =>
                             setSessionSetup((prev) => ({
                               ...prev,
@@ -489,7 +489,7 @@ export default function NewSessionPage({ params }: Route.ComponentProps) {
                   {spacedMethod && (
                     <div className="s12 m6">
                       <Card
-                        color={isSpaced ? "primary-container" : "default"}
+                        background={isSpaced ? "primary-container" : undefined}
                         onClick={() => handleSelectStrategy("spaced")}
                         role="button"
                         tabIndex={0}
@@ -524,7 +524,7 @@ export default function NewSessionPage({ params }: Route.ComponentProps) {
                   {sessionMethod && (
                     <div className={spacedMethod ? "s12 m6" : "s12"}>
                       <Card
-                        color={!isSpaced ? "primary-container" : "default"}
+                        background={!isSpaced ? "primary-container" : undefined}
                         onClick={() => handleSelectStrategy("session")}
                         role="button"
                         tabIndex={0}
@@ -736,8 +736,8 @@ export default function NewSessionPage({ params }: Route.ComponentProps) {
                     ? t("sessionStart:startingSession")
                     : isSpaced
                       ? t("sessionStart:startSessionToday", {
-                          count: todayCount,
-                        })
+                        count: todayCount,
+                      })
                       : t("sessionStart:startSession")}
                 </Button>
 
