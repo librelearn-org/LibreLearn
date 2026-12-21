@@ -141,36 +141,36 @@ export default function AdminFlagDetail() {
       <Card padding="medium">
         <div className="grid">
           <div className="s6 m4 l3">
-            <div className="small-text">Startdatum</div>
-            <strong>{formatDate(flag.startDate)}</strong>
+            <div className="small-text" style={{ opacity: 0.7 }}>Startdatum</div>
+            <div>{formatDate(flag.startDate)}</div>
           </div>
           <div className="s6 m4 l3">
-            <div className="small-text">Einddatum</div>
-            <strong>{formatDate(flag.endDate)}</strong>
+            <div className="small-text" style={{ opacity: 0.7 }}>Einddatum</div>
+            <div>{formatDate(flag.endDate)}</div>
           </div>
           <div className="s6 m4 l2">
-            <div className="small-text">Standaard</div>
-            <strong>{flag.defaultValue ? "aan" : "uit"}</strong>
+            <div className="small-text" style={{ opacity: 0.7 }}>Standaard</div>
+            <div>{flag.defaultValue ? "aan" : "uit"}</div>
           </div>
           <div className="s6 m4 l2">
-            <div className="small-text">Flip kans</div>
-            <strong>{flag.flipChance}%</strong>
+            <div className="small-text" style={{ opacity: 0.7 }}>Flip kans</div>
+            <div>{flag.flipChance}%</div>
           </div>
           <div className="s6 m4 l2">
-            <div className="small-text">Eindwaarde</div>
-            <strong>
+            <div className="small-text" style={{ opacity: 0.7 }}>Eindwaarde</div>
+            <div>
               {flag.sluitNaarWaneerKlaar == null
                 ? "standaard"
                 : flag.sluitNaarWaneerKlaar
                   ? "aan"
                   : "uit"}
-            </strong>
+            </div>
           </div>
           <div className="s6 m4 l2">
-            <div className="small-text">Verdeling</div>
-            <strong>
+            <div className="small-text" style={{ opacity: 0.7 }}>Verdeling</div>
+            <div>
               {flag.trueCount} aan / {flag.falseCount} uit
-            </strong>
+            </div>
           </div>
         </div>
 
@@ -313,7 +313,7 @@ export default function AdminFlagDetail() {
             {flag.assignments.map((a) => (
               <li key={a.userId}>
                 <div className="max">
-                  <div className="bold">{a.user.name || a.user.email}</div>
+                  <div>{a.user.name || a.user.email}</div>
                   <div className="small-text">{a.userId}</div>
                 </div>
                 <Badge inline background={a.value ? "primary" : "secondary"}>
