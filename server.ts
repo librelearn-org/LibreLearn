@@ -54,14 +54,17 @@ app.get("/.well-known/oauth-authorization-server/api/auth", async (c) =>
 app.get("/.well-known/openid-configuration", async (c) =>
   withCors(await openIdMeta(c.req.raw)),
 );
+app.get("/.well-known/openid-configuration/api/auth", async (c) =>
+  withCors(await openIdMeta(c.req.raw)),
+);
 app.get("/api/auth/.well-known/openid-configuration", async (c) =>
   withCors(await openIdMeta(c.req.raw)),
 );
-app.get("/.well-known/oauth-protected-resource", async () =>
-  withCors(await handleProtectedResourceMetadata()),
+app.get("/.well-known/oauth-protected-resource", async (c) =>
+  withCors(await handleProtectedResourceMetadata(c.req.raw)),
 );
-app.get("/.well-known/oauth-protected-resource/mcp", async () =>
-  withCors(await handleProtectedResourceMetadata()),
+app.get("/.well-known/oauth-protected-resource/mcp", async (c) =>
+  withCors(await handleProtectedResourceMetadata(c.req.raw)),
 );
 app.all("/mcp", async (c) => withCors(await handleMcpRequest(c.req.raw)));
 

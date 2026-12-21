@@ -23,7 +23,7 @@ function devApiPlugin(): Plugin {
           req.url.startsWith("/api/trpc") ||
           pathname === "/mcp" ||
           pathname.startsWith("/.well-known/oauth-") ||
-          pathname === "/.well-known/openid-configuration"
+          pathname.startsWith("/.well-known/openid-configuration")
         ) {
           try {
             const { auth } = await server.ssrLoadModule(
@@ -79,12 +79,14 @@ function devApiPlugin(): Plugin {
             } else if (
               pathname.startsWith("/.well-known/oauth-protected-resource")
             ) {
-              webRes = await handleProtectedResourceMetadata();
+              webRes = await handleProtectedResourceMetadata(webReq);
             } else if (
               pathname.startsWith("/.well-known/oauth-authorization-server")
             ) {
               webRes = await oauthProviderAuthServerMetadata(auth)(webReq);
-            } else if (pathname === "/.well-known/openid-configuration") {
+            } else if (
+              pathname.startsWith("/.well-known/openid-configuration")
+            ) {
               webRes = await oauthProviderOpenIdConfigMetadata(auth)(webReq);
             } else if (req.url.startsWith("/api/auth")) {
               webRes = await auth.handler(webReq);

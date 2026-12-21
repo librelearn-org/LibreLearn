@@ -1,11 +1,11 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import { oauthProviderResourceClient } from "@better-auth/oauth-provider/resource-client";
+import { requireMcpAuth } from "@better-auth/mcp";
 import { z } from "zod";
 import { appRouter } from "~/server/main";
 import { createCallerFactory } from "~/server/trpc";
 import {
-  APP_BASE,
+  auth,
   MCP_RESOURCE_URL,
   OAUTH_ISSUER_URL,
 } from "~/utils/auth/server.server";
@@ -176,65 +176,47 @@ function buildMcpServer(user: {
   return server;
 }
 
-const resourceClient = oauthProviderResourceClient().getActions();
-
-async function authedMcpHandler(req: Request): Promise<Response> {
-  let jwt: Awaited<ReturnType<typeof resourceClient.verifyAccessTokenRequest>>;
-  try {
-    jwt = await resourceClient.verifyAccessTokenRequest(req, {
-      jwksUrl: `${APP_BASE}/api/auth/jwks`,
-      verifyOptions: {
-        issuer: OAUTH_ISSUER_URL,
-        audience: MCP_RESOURCE_URL,
-      },
-    });
-  } catch (err) {
-    if (
-      err &&
-      typeof err === "object" &&
-      "statusCode" in err &&
-      typeof err.statusCode === "number"
-    ) {
-      const headers = "headers" in err ? (err.headers as HeadersInit) : undefined;
-      const body = "body" in err ? err.body : { error: "unauthorized" };
-      return Response.json(body, { status: err.statusCode, headers });
+const authedMcpHandler = requireMcpAuth(
+  auth,
+  async (req, jwt) => {
+    const userId = typeof jwt.sub === "string" ? jwt.sub : undefined;
+    if (!userId) {
+      return new Response("Invalid token subject", { status: 401 });
     }
-    throw err;
-  }
 
-  const userId = typeof jwt.sub === "string" ? jwt.sub : undefined;
-  if (!userId) {
-    return new Response("Invalid token subject", { status: 401 });
-  }
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, name: true, email: true, role: true, banned: true },
+    });
+    if (!user) {
+      return new Response("User not found", { status: 401 });
+    }
+    if (user.banned && user.role !== "admin") {
+      return new Response("User is banned", { status: 403 });
+    }
 
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { id: true, name: true, email: true, role: true, banned: true },
-  });
-  if (!user) {
-    return new Response("User not found", { status: 401 });
-  }
-  if (user.banned && user.role !== "admin") {
-    return new Response("User is banned", { status: 403 });
-  }
+    const mcpEnabledForUser = await isFlagEnabled(prisma, FLAGS.MCP, user.id);
+    if (!mcpEnabledForUser) {
+      return new Response("MCP is not enabled for this user", { status: 403 });
+    }
 
-  const mcpEnabledForUser = await isFlagEnabled(prisma, FLAGS.MCP, user.id);
-  if (!mcpEnabledForUser) {
-    return new Response("MCP is not enabled for this user", { status: 403 });
-  }
-
-  const server = buildMcpServer(user);
-  const transport = new WebStandardStreamableHTTPServerTransport({
-    sessionIdGenerator: undefined,
-    enableJsonResponse: true,
-  });
-  await server.connect(transport);
-  try {
-    return await transport.handleRequest(req);
-  } finally {
-    await server.close();
-  }
-}
+    const server = buildMcpServer(user);
+    const transport = new WebStandardStreamableHTTPServerTransport({
+      sessionIdGenerator: undefined,
+      enableJsonResponse: true,
+    });
+    await server.connect(transport);
+    try {
+      return await transport.handleRequest(req);
+    } finally {
+      await server.close();
+    }
+  },
+  {
+    resource: MCP_RESOURCE_URL,
+    issuer: OAUTH_ISSUER_URL,
+  },
+);
 
 async function isMcpAvailable(): Promise<boolean> {
   const flag = await prisma.flag.findUnique({
@@ -255,17 +237,13 @@ export async function handleMcpRequest(req: Request): Promise<Response> {
   return authedMcpHandler(req);
 }
 
-export async function handleProtectedResourceMetadata(): Promise<Response> {
+export async function handleProtectedResourceMetadata(
+  req: Request,
+): Promise<Response> {
   if (!(await isMcpAvailable())) {
     return new Response("Not found", { status: 404 });
   }
-  return Response.json({
-    resource: MCP_RESOURCE_URL,
-    authorization_servers: [OAUTH_ISSUER_URL],
-    jwks_uri: `${APP_BASE}/api/auth/jwks`,
-    scopes_supported: ["openid", "profile", "email", "offline_access"],
-    bearer_methods_supported: ["header"],
-  });
+  return auth.handler(req);
 }
 
 export { buildMcpServer };

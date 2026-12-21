@@ -2,13 +2,14 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { prisma } from "~/utils/prisma";
 import { admin, genericOAuth, jwt } from "better-auth/plugins";
-import { oauthProvider } from "@better-auth/oauth-provider";
+import { mcp } from "@better-auth/mcp";
 
 export const APP_BASE = (
   process.env.APP_BASE || "http://localhost:5173"
 ).replace(/\/$/, "");
 export const MCP_RESOURCE_URL = `${APP_BASE}/mcp`;
 export const OAUTH_ISSUER_URL = `${APP_BASE}/api/auth`;
+const OAUTH_SCOPES = ["openid", "profile", "email", "offline_access"];
 
 const getFirstName = (name?: string | null) => {
   const firstName = name?.trim().split(/\s+/)[0];
@@ -86,17 +87,21 @@ export const auth = betterAuth({
     }),
     admin(),
     jwt(),
-    oauthProvider({
+    mcp({
+      resource: MCP_RESOURCE_URL,
       loginPage: "/auth/login",
       consentPage: "/auth/consent",
-      scopes: ["openid", "profile", "email", "offline_access"],
-      validAudiences: [APP_BASE, MCP_RESOURCE_URL],
+      scopes: OAUTH_SCOPES,
+      resources: [
+        { identifier: APP_BASE, allowedScopes: OAUTH_SCOPES },
+        { identifier: MCP_RESOURCE_URL, allowedScopes: OAUTH_SCOPES },
+      ],
+      resourceSeedMode: "merge",
+      enforcePerClientResources: false,
+      clientRegistrationDefaultResources: [APP_BASE, MCP_RESOURCE_URL],
       allowDynamicClientRegistration: true,
       allowUnauthenticatedClientRegistration: true,
-      silenceWarnings: {
-        oauthAuthServerConfig: true,
-        openidConfig: true,
-      },
+      clientRegistrationDefaultApplicationType: "infer",
     }),
   ],
   baseURL: APP_BASE,
