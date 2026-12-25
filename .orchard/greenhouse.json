@@ -1,0 +1,10 @@
+{
+  "setup": [
+    "bun install --frozen-lockfile",
+    "cp \"$ORCHARD_ROOT_PATH/.env\" .env 2>/dev/null || true",
+    "sudo -n pg_ctlcluster 16 main start 2>/dev/null || true",
+    "bunx prisma db push"
+  ],
+  "run": "bun run dev",
+  "ports": [5173]
+}
