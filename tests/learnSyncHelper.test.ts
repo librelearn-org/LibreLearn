@@ -3,7 +3,11 @@ import { Grade, Phase } from "@siemsiem/learnlib";
 import type { inferProcedureOutput } from "@trpc/server";
 import { toLearnLib } from "~/components/learn/learnSyncHelper";
 import type { AppRouter } from "~/server/main";
-import { resolveSpacedQueueIndex } from "~/server/routers/study";
+import {
+  buildOpenSessionsWhere,
+  NON_SPACED_OPEN_SESSION_WINDOW_MS,
+  resolveSpacedQueueIndex,
+} from "~/server/routers/study";
 
 type SessionData = inferProcedureOutput<AppRouter["study"]["getLearnSession"]>;
 
@@ -147,5 +151,28 @@ describe("resolveSpacedQueueIndex", () => {
     );
 
     expect(indices.get("overdue")).toBe(0);
+  });
+});
+
+describe("buildOpenSessionsWhere", () => {
+  it("matches open SPACED sessions of any age and open SESSION sessions started within 24h", () => {
+    const now = new Date("2026-12-26T12:00:00.000Z");
+    const where = buildOpenSessionsWhere("user-123", now);
+
+    expect(where.userId).toBe("user-123");
+    expect(where.cards).toEqual({
+      some: {
+        queueIndex: { not: null },
+      },
+    });
+    expect(where.OR).toEqual([
+      { type: "SPACED" },
+      {
+        type: "SESSION",
+        createdAt: {
+          gte: new Date(now.getTime() - NON_SPACED_OPEN_SESSION_WINDOW_MS),
+        },
+      },
+    ]);
   });
 });
