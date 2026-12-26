@@ -117,8 +117,73 @@ async function fetchPermanentCardDataMap(
   return new Map(savedMetaData.map((p) => [`${p.question}\0${p.answer}`, p]));
 }
 
+export const NON_SPACED_OPEN_SESSION_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+export function buildOpenSessionsWhere(userId: string, now: Date = new Date()) {
+  const cutoff = new Date(now.getTime() - NON_SPACED_OPEN_SESSION_WINDOW_MS);
+  return {
+    userId,
+    cards: {
+      some: {
+        queueIndex: { not: null },
+      },
+    },
+    OR: [
+      { type: learnSessionTypes.SPACED },
+      {
+        type: learnSessionTypes.SESSION,
+        createdAt: { gte: cutoff },
+      },
+    ],
+  };
+}
+
 // waarom study? omdat learn bezet wat. waarom die andere learn heet? omdat ik eerst naast lijsten ook de leer functie daar wou
 export const studyRouting = {
+  getOpenSessions: protectedProcedure.query(async ({ ctx }) => {
+    const sessions = await ctx.prisma.learnSession.findMany({
+      where: buildOpenSessionsWhere(ctx.user.id),
+      include: {
+        list: {
+          select: {
+            id: true,
+            name: true,
+            fromLanguage: true,
+            toLanguage: true,
+          },
+        },
+        _count: {
+          select: {
+            cards: true,
+          },
+        },
+        cards: {
+          where: { queueIndex: { not: null } },
+          select: { id: true },
+        },
+      },
+      orderBy: { updatedAt: "desc" },
+    });
+
+    return sessions
+      .sort((a, b) => {
+        if (a.type !== b.type) {
+          return a.type === learnSessionTypes.SPACED ? -1 : 1;
+        }
+        return b.updatedAt.getTime() - a.updatedAt.getTime();
+      })
+      .map((session) => ({
+        id: session.id,
+        type: session.type,
+        learnFormat: session.learnFormat,
+        methodId: session.methodId,
+        createdAt: session.createdAt,
+        updatedAt: session.updatedAt,
+        list: session.list,
+        totalCards: session._count.cards,
+        remainingCards: session.cards.length,
+      }));
+  }),
   getSpacedListState: protectedProcedure
     .input(
       z.object({

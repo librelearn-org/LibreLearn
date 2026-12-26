@@ -166,12 +166,32 @@
   "startPage": {
     "welcome": "Welcome to",
     "greetingMorning": "Good morning, {{name}}!",
+    "greetingAfternoon": "Good afternoon, {{name}}!",
     "greetingEvening": "Good evening, {{name}}!",
     "description": "This is not the complete version of Librelearn yet. This is only the beta version.",
     "openSessions": "Continue where you left off",
     "noOpenSessions": "No open sessions.",
     "itemsRemaining": "{{count}} remaining",
-    "unnamedSession": "Learn session"
+    "unnamedSession": "Learn session",
+    "continueSession": "Continue",
+    "sessionProgress": "{{done}} of {{total}} done",
+    "sessionSpacedLabel": "FSRS",
+    "sessionCramLabel": "Cram",
+    "newList": "New list",
+    "viewAllLists": "All lists",
+    "yourLists": "Your lists",
+    "statsLists": "Lists",
+    "statsWords": "Words",
+    "statsLanguages": "Languages",
+    "emptyTitle": "Ready to start?",
+    "emptySubtitle": "Create your first word list or import an existing one to start practicing.",
+    "createFirstList": "Create your first list",
+    "wordCount_one": "{{count}} word",
+    "wordCount_other": "{{count}} words",
+    "learn": "Learn",
+    "open": "Open",
+    "mcpTitle": "New: MCP",
+    "mcpDescription": "You are in the MCP test group! Try it now by adding https://Librelearn.nl/mcp to your client."
   },
   "home": {
     "nav": {

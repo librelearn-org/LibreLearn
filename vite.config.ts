@@ -164,6 +164,9 @@ function htmlEnvPlugin(): Plugin {
 }
 
 export default defineConfig({
+  server: {
+    allowedHosts: [".shopthelook.nl"],
+  },
   define: {
     "import.meta.env.UI_KLEUR": JSON.stringify(
       process.env.UI_KLEUR || "023824",
