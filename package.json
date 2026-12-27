@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@better-auth/mcp": "1.7.31",
-    "@better-auth/oauth-provider": "1.7.31",
+    "@better-auth/oauth-provider": "1.7.32",
     "@hono/node-server": "^2.1.13",
     "@icons-pack/react-simple-icons": "^13.16.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
