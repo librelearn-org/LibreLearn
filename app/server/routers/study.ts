@@ -119,6 +119,68 @@ async function fetchPermanentCardDataMap(
 
 // waarom study? omdat learn bezet wat. waarom die andere learn heet? omdat ik eerst naast lijsten ook de leer functie daar wou
 export const studyRouting = {
+  getPendingFsrsSessions: protectedProcedure
+    .input(
+      z
+        .object({
+          endOfToday: z.coerce.date().optional(),
+        })
+        .optional(),
+    )
+    .query(async ({ input, ctx }) => {
+      const endOfToday = input?.endOfToday ?? getDefaultEndOfToday();
+      const dueFilter = {
+        OR: [
+          { queueIndex: { not: null } },
+          { nextReview: { lte: endOfToday } },
+        ],
+      };
+
+      const sessions = await ctx.prisma.learnSession.findMany({
+        where: {
+          userId: ctx.user.id,
+          type: learnSessionTypes.SPACED,
+          methodId: "fsrs",
+          cards: { some: dueFilter },
+        },
+        select: {
+          id: true,
+          listId: true,
+          methodId: true,
+          updatedAt: true,
+          list: { select: { id: true, name: true, toLanguage: true } },
+          _count: {
+            select: {
+              cards: { where: dueFilter },
+            },
+          },
+        },
+        orderBy: { updatedAt: "desc" },
+      });
+
+      return sessions.map((s) => ({
+        id: s.id,
+        listId: s.listId,
+        methodId: s.methodId,
+        updatedAt: s.updatedAt,
+        list: s.list,
+        remainingCount: s._count.cards,
+      }));
+    }),
+  deleteSession: protectedProcedure
+    .input(z.object({ sessionId: z.uuid() }))
+    .mutation(async ({ input, ctx }) => {
+      const deleted = await ctx.prisma.learnSession.deleteMany({
+        where: { id: input.sessionId, userId: ctx.user.id },
+      });
+      if (deleted.count === 0) {
+        throw new TRPCError({
+          message: "Session does not exist",
+          code: "NOT_FOUND",
+        });
+      }
+      return { ok: true };
+    }),
   getSpacedListState: protectedProcedure
     .input(
       z.object({

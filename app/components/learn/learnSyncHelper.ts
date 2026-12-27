@@ -32,10 +32,20 @@ export function toLearnLib(
     (card) => [card.queueIndex, upgradeTools.upgradeCard(card)] as const,
   );
   const cards = pairs.map(([, card]) => card);
-  const queue = pairs
+  const queued = pairs
     .filter(([idx]) => idx !== null)
     .sort(([a], [b]) => (a as number) - (b as number))
     .map(([, card]) => card);
+  const endOfToday = new Date();
+  endOfToday.setHours(23, 59, 59, 999);
+  const queue =
+    queued.length > 0
+      ? queued
+      : data.type === "SPACED"
+        ? cards.filter(
+            (card) => card.nextReview.getTime() <= endOfToday.getTime(),
+          )
+        : [];
   const configs =
     typeof data.config === "string"
       ? JSON.parse(data.config)

@@ -6,6 +6,8 @@
     "description": "Librelearn is een gratis en open-source leerplatform.",
     "openSessions": "Hervat leren",
     "noOpenSessions": "Geen openstaande sessies.",
+    "fsrsSessions": "FSRS",
+    "noFsrsSessions": "Geen FSRS-sessies die wachten op herhaling.",
     "itemsRemaining": "{{count}} over",
     "unnamedSession": "Leersessie"
   },

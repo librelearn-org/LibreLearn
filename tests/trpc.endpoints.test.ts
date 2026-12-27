@@ -456,6 +456,155 @@ describe("tRPC endpoints (integration)", () => {
     });
   });
 
+  describe("study (FSRS)", () => {
+    it("returns only current user's pending FSRS SPACED sessions with accurate remainingCount", async () => {
+      const user = await createTestUser();
+      const other = await createTestUser();
+      const list = await prisma.list.create({
+        data: {
+          name: "FSRS Lijst",
+          ownerId: user.id,
+          fromLanguage: TaalSlugEnum.EN,
+          toLanguage: TaalSlugEnum.NL,
+        },
+      });
+      createdListIds.add(list.id);
+
+      const endOfToday = new Date("2026-12-21T22:59:59.999Z");
+      const dueDate = new Date("2026-12-20T12:00:00.000Z");
+      const futureDate = new Date("2099-01-01T12:00:00.000Z");
+
+      const makeSession = (
+        userId: string,
+        type: "SPACED" | "SESSION",
+        methodId: string,
+        cards: Array<{ queueIndex: number | null; nextReview: Date }>,
+      ) =>
+        prisma.learnSession.create({
+          data: {
+            userId,
+            listId: list.id,
+            type,
+            learnFormat: "gedachten",
+            methodId,
+            cards: {
+              create: cards.map((c, i) => ({
+                question: `q${i}`,
+                answer: `a${i}`,
+                methodId,
+                queueIndex: c.queueIndex,
+                nextReview: c.nextReview,
+              })),
+            },
+          },
+        });
+
+      const queuedSession = await makeSession(user.id, "SPACED", "fsrs", [
+        { queueIndex: 0, nextReview: futureDate },
+        { queueIndex: null, nextReview: futureDate },
+      ]);
+      const dueAgainSession = await makeSession(user.id, "SPACED", "fsrs", [
+        { queueIndex: null, nextReview: dueDate },
+        { queueIndex: null, nextReview: futureDate },
+      ]);
+      await makeSession(user.id, "SESSION", "fsrs", [
+        { queueIndex: 0, nextReview: dueDate },
+      ]);
+      await makeSession(user.id, "SPACED", "simple", [
+        { queueIndex: 0, nextReview: dueDate },
+      ]);
+      await makeSession(user.id, "SPACED", "fsrs", [
+        { queueIndex: null, nextReview: futureDate },
+      ]);
+      await makeSession(other.id, "SPACED", "fsrs", [
+        { queueIndex: 0, nextReview: dueDate },
+      ]);
+
+      const { caller } = makeCaller({
+        id: user.id,
+        email: user.email,
+        name: user.name,
+      });
+      const result = await caller.study.getPendingFsrsSessions({ endOfToday });
+
+      expect(result.map((s) => s.id).sort()).toEqual(
+        [queuedSession.id, dueAgainSession.id].sort(),
+      );
+      expect(result.every((s) => s.remainingCount === 1)).toBe(true);
+      expect(result[0]?.list?.name).toBe("FSRS Lijst");
+    });
+
+    it("deletes own session, rejects other users, and preserves permanent FSRS data", async () => {
+      const user = await createTestUser();
+      const other = await createTestUser();
+      const session = await prisma.learnSession.create({
+        data: {
+          userId: user.id,
+          type: "SPACED",
+          learnFormat: "gedachten",
+          methodId: "fsrs",
+          cards: {
+            create: [
+              {
+                question: "cat",
+                answer: "kat",
+                methodId: "fsrs",
+                queueIndex: 0,
+              },
+            ],
+          },
+        },
+      });
+      const perm = await prisma.userPermanentCardData.create({
+        data: {
+          userId: user.id,
+          question: "cat",
+          answer: "kat",
+          metaData: {
+            create: {
+              method: "fsrs",
+              phase: 2,
+              nextReview: new Date("2026-12-22T12:00:00.000Z"),
+              data: { stability: 3 },
+            },
+          },
+        },
+      });
+
+      const otherCaller = makeCaller({
+        id: other.id,
+        email: other.email,
+        name: other.name,
+      }).caller;
+      await expect(
+        otherCaller.study.deleteSession({ sessionId: session.id }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+
+      const userCaller = makeCaller({
+        id: user.id,
+        email: user.email,
+        name: user.name,
+      }).caller;
+      expect(
+        await userCaller.study.deleteSession({ sessionId: session.id }),
+      ).toEqual({ ok: true });
+
+      expect(
+        await prisma.learnSession.findUnique({ where: { id: session.id } }),
+      ).toBeNull();
+      expect(
+        await prisma.linkedMetaData.findUnique({
+          where: {
+            userPermanentCardDataId_method: {
+              userPermanentCardDataId: perm.id,
+              method: "fsrs",
+            },
+          },
+        }),
+      ).not.toBeNull();
+    });
+  });
+
   describe("artificial lag", () => {
     it.skip("delays endpoint response by 10 seconds when flag is enabled", async () => {
       const { setArtificialEndpointLag } = await import("~/server/trpc");

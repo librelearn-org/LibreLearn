@@ -111,6 +111,22 @@ describe("toLearnLib", () => {
     expect(snap.queueState.isDone).toBe(true);
     expect(snap.queueState.progress).toBe(1);
   });
+
+  it("re-queues due cards for SPACED sessions when queueIndex is all null", () => {
+    const past = new Date("2020-01-01T00:00:00Z");
+    const future = new Date("2999-01-01T00:00:00Z");
+    const session = makeSession({ type: "SPACED" });
+    session.cards = session.cards.map((c) => ({
+      ...c,
+      queueIndex: null,
+      nextReview: c.id === "c-first" ? past : future,
+    }));
+    const lib = toLearnLib(session);
+    const snap = lib.getSnapshot();
+
+    expect(snap.queue.map((c) => c.id)).toEqual(["c-first"]);
+    expect(snap.queueState.isDone).toBe(false);
+  });
 });
 
 describe("resolveSpacedQueueIndex", () => {

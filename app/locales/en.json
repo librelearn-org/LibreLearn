@@ -170,6 +170,8 @@
     "description": "This is not the complete version of Librelearn yet. This is only the beta version.",
     "openSessions": "Continue where you left off",
     "noOpenSessions": "No open sessions.",
+    "fsrsSessions": "FSRS",
+    "noFsrsSessions": "No FSRS sessions waiting for review.",
     "itemsRemaining": "{{count}} remaining",
     "unnamedSession": "Learn session"
   },
