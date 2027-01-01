@@ -11,9 +11,14 @@ import {
   useToast,
 } from "@siemsiem/beerreact";
 import ui from "beercss";
+import { useQueryClient } from "@tanstack/react-query";
 import { authClient } from "~/utils/auth/client";
 import { trpcClient } from "~/utils/trpc/client";
+import { useTRPC } from "~/utils/trpc/react";
 import config from "~/utils/config";
+import { FLAGS } from "~/utils/flags";
+import { useFlag } from "~/utils/useFlag";
+import { parsePolarExport } from "~/utils/polarImport";
 
 export default function Profile() {
   const user = useOutletContext<any>();
@@ -21,6 +26,11 @@ export default function Profile() {
   const { addToast } = useToast();
   const { pushDialog, closeDialog } = useDialog();
   const { t } = useTranslation();
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
+  const polarImportEnabled = useFlag(FLAGS.POLAR_IMPORT);
+  const polarFileRef = useRef<HTMLInputElement>(null);
+  const [importing, setImporting] = useState(false);
   const firstNameRef = useRef<HTMLInputElement>(null);
   const lastNameRef = useRef<HTMLInputElement>(null);
   const themeEditPriv = useMemo(() => {
@@ -120,6 +130,34 @@ export default function Profile() {
     [addToast, t, themeColor],
   );
 
+  const handlePolarImport = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      e.target.value = "";
+      if (!file) return;
+
+      setImporting(true);
+      try {
+        const { lists } = parsePolarExport(await file.text());
+        if (lists.length === 0) {
+          addToast({ text: t("profile:polarImportEmpty"), type: "error" });
+          return;
+        }
+        const { importedCount } =
+          await trpcClient.learn.importPolarLists.mutate({ lists });
+        queryClient.invalidateQueries(trpc.learn.getUserLists.queryFilter());
+        addToast({
+          text: t("profile:polarImportSuccess", { count: importedCount }),
+        });
+      } catch {
+        addToast({ text: t("profile:polarImportError"), type: "error" });
+      } finally {
+        setImporting(false);
+      }
+    },
+    [addToast, queryClient, t, trpc.learn.getUserLists],
+  );
+
   return (
     <Card className="large-width absolute center middle">
       <nav className="vertical no-space">
@@ -206,6 +244,31 @@ export default function Profile() {
         >
           {t("profile:save")}
         </Button>
+        {polarImportEnabled && (
+          <>
+            <Space />
+            <Button
+              variant="transparent"
+              size="large"
+              icon="upload"
+              round
+              responsive={true}
+              disabled={importing}
+              onClick={() => polarFileRef.current?.click()}
+            >
+              {importing
+                ? t("profile:polarImporting")
+                : t("profile:polarImport")}
+            </Button>
+            <input
+              ref={polarFileRef}
+              type="file"
+              accept=".json,application/json"
+              style={{ display: "none" }}
+              onChange={handlePolarImport}
+            />
+          </>
+        )}
         <Space />
         <Button
           variant="transparent"

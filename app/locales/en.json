@@ -195,6 +195,11 @@
     "themeColor": "Theme color",
     "resetTheme": "Reset",
     "themeLearn": "Learn more",
-    "themeLearnText": "We use a dynamic color system, which means all colors in the app are derived from this color for readability and contrast, so the final colors you see may differ slightly from the exact color you choose."
+    "themeLearnText": "We use a dynamic color system, which means all colors in the app are derived from this color for readability and contrast, so the final colors you see may differ slightly from the exact color you choose.",
+    "polarImport": "Import PolarLearn JSON",
+    "polarImporting": "Importing...",
+    "polarImportSuccess": "Imported {{count}} list(s)!",
+    "polarImportEmpty": "No non-empty lists found in this file.",
+    "polarImportError": "Invalid PolarLearn export file or import failed."
   }
 }

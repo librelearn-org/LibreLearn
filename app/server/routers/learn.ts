@@ -2,7 +2,8 @@ import type { TRPCRouterRecord } from "@trpc/server";
 import { TRPCError } from "@trpc/server/unstable-core-do-not-import";
 import { z } from "zod";
 import { taalSlugsList } from "~/components/Icons";
-import { protectedProcedure } from "~/server/trpc";
+import { protectedProcedure, requireFlag } from "~/server/trpc";
+import { FLAGS } from "~/utils/flags";
 
 export const learnRouting = {
   upsertList: protectedProcedure
@@ -164,5 +165,67 @@ export const learnRouting = {
         throw new TRPCError({ code: "NOT_FOUND", message: "List not found" });
       }
       return list;
+    }),
+  importPolarLists: protectedProcedure
+    .use(requireFlag(FLAGS.POLAR_IMPORT))
+    .input(
+      z.object({
+        lists: z
+          .array(
+            z.object({
+              name: z.string().min(1).max(100),
+              language: z.enum(taalSlugsList),
+              fromLanguage: z.enum(taalSlugsList),
+              toLanguage: z.enum(taalSlugsList),
+              items: z
+                .array(
+                  z.object({
+                    vraag: z.string().min(1).max(100),
+                    antwoord: z.string().min(1).max(100),
+                  }),
+                )
+                .min(1),
+            }),
+          )
+          .min(1)
+          .max(200),
+      }),
+    )
+    .mutation(async ({ input, ctx }) => {
+      const dag = 24 * 60 * 60 * 1000;
+      const limit =
+        Date.now() - ctx.user.createdAt.getTime() < 30 * dag ? 750 : 1500;
+
+      for (const l of input.lists) {
+        if (l.items.length > limit) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: `Een lijst mag maximaal ${limit} vragen hebben`,
+          });
+        }
+      }
+
+      const created = await ctx.prisma.$transaction(
+        input.lists.map((l) =>
+          ctx.prisma.list.create({
+            data: {
+              name: l.name,
+              language: l.language,
+              fromLanguage: l.fromLanguage,
+              toLanguage: l.toLanguage,
+              ownerId: ctx.user.id,
+              listItems: {
+                create: l.items.map(({ vraag, antwoord }) => ({
+                  vraag,
+                  antwoord,
+                })),
+              },
+            },
+            select: { id: true },
+          }),
+        ),
+      );
+
+      return { importedCount: created.length };
     }),
 } satisfies TRPCRouterRecord;
