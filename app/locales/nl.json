@@ -2,12 +2,32 @@
   "startPage": {
     "welcome": "Welkom op",
     "greetingMorning": "Goedemorgen, {{name}}!",
+    "greetingAfternoon": "Goedemiddag, {{name}}!",
     "greetingEvening": "Goedenavond, {{name}}!",
     "description": "Librelearn is een gratis en open-source leerplatform.",
     "openSessions": "Hervat leren",
     "noOpenSessions": "Geen openstaande sessies.",
     "itemsRemaining": "{{count}} over",
-    "unnamedSession": "Leersessie"
+    "unnamedSession": "Leersessie",
+    "continueSession": "Hervatten",
+    "sessionProgress": "{{done}} van {{total}} gedaan",
+    "sessionSpacedLabel": "FSRS",
+    "sessionCramLabel": "Stampen",
+    "newList": "Nieuwe lijst",
+    "viewAllLists": "Alle lijsten",
+    "yourLists": "Jouw lijsten",
+    "statsLists": "Lijsten",
+    "statsWords": "Woorden",
+    "statsLanguages": "Talen",
+    "emptyTitle": "Klaar om te beginnen?",
+    "emptySubtitle": "Maak je eerste woordenlijst aan of importeer er een om direct te oefenen.",
+    "createFirstList": "Maak je eerste lijst",
+    "wordCount_one": "{{count}} woord",
+    "wordCount_other": "{{count}} woorden",
+    "learn": "Leren",
+    "open": "Openen",
+    "mcpTitle": "Nieuw: MCP",
+    "mcpDescription": "Jij zit in de MCP testgroep! Probeer het nu door https://Librelearn.nl/mcp toe te voegen aan je client."
   },
   "home": {
     "nav": {

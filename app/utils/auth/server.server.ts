@@ -22,7 +22,7 @@ export const auth = betterAuth({
   secret: process.env.AUTH_SECRET,
 
   emailAndPassword: {
-    enabled: false, // voor nu.
+    enabled: process.env.NODE_ENV !== "production",
     requireEmailVerification: !!process.env.SMTP_HOST,
   },
   advanced: {
@@ -104,7 +104,22 @@ export const auth = betterAuth({
       clientRegistrationDefaultApplicationType: "infer",
     }),
   ],
-  baseURL: APP_BASE,
+  trustedOrigins: [
+    APP_BASE,
+    "https://shopthelook.nl",
+    "http://shopthelook.nl",
+    "https://*.shopthelook.nl",
+    "http://*.shopthelook.nl",
+  ],
+  baseURL: {
+    allowedHosts: [
+      "shopthelook.nl",
+      "*.shopthelook.nl",
+      "localhost:5173",
+      "127.0.0.1:5173",
+    ],
+    fallback: APP_BASE,
+  },
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
